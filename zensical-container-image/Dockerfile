@@ -1,7 +1,7 @@
 FROM python:3.14-alpine3.25
 
 # renovate: datasource=pypi depName=zensical
-ARG ZENSICAL_VERSION=0.1.5
+ARG ZENSICAL_VERSION=0.1.7
 
 LABEL org.opencontainers.image.source="https://github.com/kubenoir/container-images" \
       org.opencontainers.image.version="${ZENSICAL_VERSION}"
