@@ -1,0 +1,73 @@
+name: Docker images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # weekly rebuild: takes in the security fixes of the base images and of the distribution packages
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# two runs must not publish the same tags at the same time
+concurrency:
+  group: docker-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ansible
+            context: ansible-container-image
+            test: sh /tests/test-ansible.sh
+          - image: azure-cli-kubectl
+            context: azure-cli-and-kubectl-container-image
+            test: bash /tests/test-azure-cli-kubectl.sh
+          - image: selenium-chrome
+            context: selenium-chrome-container-image
+            test: python3 /tests/test-selenium-chrome.py
+          - image: gitflow
+            context: gitflow-container-image
+            test: sh /tests/test-gitflow.sh
+          - image: cpp-lint
+            context: cpp-lint-container-image
+            test: sh /tests/test-cpp-lint.sh
+          - image: pipeline-test
+            context: pipeline-test-container-image
+            test: sh /tests/test-pipeline-test.sh
+          - image: zensical
+            context: zensical-container-image
+            test: sh /tests/test-zensical.sh
+          - image: djlint
+            context: djlint-container-image
+            test: sh /tests/test-djlint.sh
+          - image: minify
+            context: minify-container-image
+            test: sh /tests/test-minify.sh
+          - image: selenium-firefox
+            context: selenium-firefox-container-image
+            test: python3 /tests/test-selenium-firefox.py
+          - image: ansible-lint
+            context: ansible-lint-container-image
+            test: sh /tests/test-ansible-lint.sh
+          - image: terragrunt-aws
+            context: terragrunt-aws-container-image
+            test: sh /tests/test-terragrunt-aws.sh
+          - image: node-lint
+            context: node-lint-container-image
+            test: sh /tests/test-node-lint.sh
+    uses: ./.github/workflows/image.yml
+    with:
+      image: ${{ matrix.image }}
+      context: ${{ matrix.context }}
+      test: ${{ matrix.test }}
+      publish: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    secrets:
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

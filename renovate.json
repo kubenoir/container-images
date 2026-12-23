@@ -1,0 +1,98 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Updates of the pinned versions. The ARG versions of the Dockerfiles have a renovate comment above them.",
+  "extends": ["config:recommended"],
+  "automerge": false,
+  "prConcurrentLimit": 10,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "enabledManagers": ["custom.regex", "dockerfile", "github-actions", "npm", "pip_requirements", "pip-compile"],
+  "pip-compile": {
+    "managerFilePatterns": ["/^ansible-lint-container-image/requirements\\.txt$/"]
+  },
+  "customDatasources": {
+    "chrome-for-testing": {
+      "defaultRegistryUrlTemplate": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+      "transformTemplates": ["{\"releases\": [{\"version\": channels.Stable.version}]}"]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The versions with a renovate comment above them",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z.-]+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?(?: registryUrl=(?<registryUrl>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\nARG [A-Z_]+_VERSION=(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "The Alpine release whose packages are looked up: goes together with the base image",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["dl-cdn\\.alpinelinux\\.org/alpine\\?branch=v(?<currentValue>\\d+\\.\\d+)&"],
+      "depNameTemplate": "alpine",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The scanner of the workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": ["_IMAGE: (?<depName>[a-z0-9./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Alpine keeps only the latest build of a package: waiting would leave a version that cannot be installed",
+      "matchDatasources": ["apk"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "24-alpine3.25: a newer Alpine is an update too; only the Node.js lines with long term support (even numbers)",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["node"],
+      "versioning": "regex:^(?<major>\\d+)-alpine(?<minor>\\d+)\\.(?<patch>\\d+)$",
+      "versionCompatibility": "^(?<version>.+)$",
+      "allowedVersions": "/^\\d*[02468]-/"
+    },
+    {
+      "description": "3.14-alpine3.25: a newer Alpine is an update too",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["python"],
+      "matchCurrentValue": "/-alpine/",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-alpine(?<patch>\\d+)\\.(?<build>\\d+)$"
+    },
+    {
+      "description": "pip-compile updates this file, with the hashes",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["ansible-lint-container-image/requirements.txt"],
+      "enabled": false
+    },
+    {
+      "description": "The ARG and the lock file have the same version of ansible-lint",
+      "matchFileNames": ["ansible-lint-container-image/**"],
+      "matchDatasources": ["pypi"],
+      "groupName": "ansible-lint packages"
+    },
+    {
+      "description": "The ARG and the lock file have the same version of ESLint",
+      "matchFileNames": ["node-lint-container-image/**"],
+      "matchDatasources": ["npm"],
+      "groupName": "node-lint packages"
+    },
+    {
+      "matchFileNames": ["pipeline-test-container-image/requirements.txt"],
+      "groupName": "pipeline-test packages"
+    },
+    {
+      "description": "The Dockerfile has the checksums of these too",
+      "matchPackageNames": ["aws/aws-cli", "gruntwork-io/terragrunt", "hashicorp/terraform", "mozilla/geckodriver", "terraform-linters/tflint"],
+      "prBodyNotes": ["The build fails until the checksums are updated as well: run `scripts/update-checksums.sh` on this branch and commit the result."]
+    },
+    {
+      "description": "Several releases a week",
+      "matchPackageNames": ["aws/aws-cli", "chrome-for-testing"],
+      "extends": ["schedule:weekly"]
+    }
+  ]
+}

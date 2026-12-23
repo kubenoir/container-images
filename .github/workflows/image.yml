@@ -1,0 +1,105 @@
+# Builds, tests, scans and publishes one image. Called by docker-images.yml for every image.
+name: Image
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Name of the image, without the account
+        required: true
+        type: string
+      context:
+        description: Directory of the Dockerfile
+        required: true
+        type: string
+      test:
+        description: Test command, run in the image; the tests directory is mounted at /tests
+        required: true
+        type: string
+      publish:
+        description: Push the image to Docker Hub
+        required: true
+        type: boolean
+    secrets:
+      DOCKER_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY_USER: kubenoir
+  IMAGE: kubenoir/${{ inputs.image }}
+  # pinned by digest: tags of Trivy have been replaced by an attacker before (GHSA-69fq-xp46-6x23)
+  TRIVY_IMAGE: aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      ARCH: ${{ matrix.arch }}
+      CONTEXT: ${{ inputs.context }}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build --pull --tag "${IMAGE}:build-${ARCH}" "${CONTEXT}"
+
+      - name: Test image
+        run: |
+          docker run --rm --volume "${PWD}/${CONTEXT}/tests:/tests:ro" \
+            "${IMAGE}:build-${ARCH}" ${{ inputs.test }}
+
+      # Trivy gets the image as a file: it needs neither the Docker socket nor the registry login
+      - name: Scan image
+        run: scripts/scan-image.sh "${IMAGE}:build-${ARCH}" "${CONTEXT}"
+
+      - name: Log in to Docker Hub
+        if: inputs.publish
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.REGISTRY_USER }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Push image of the architecture
+        if: inputs.publish
+        run: docker push "${IMAGE}:build-${ARCH}"
+
+  publish:
+    name: publish
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.REGISTRY_USER }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # the version tag comes from the image label, so the Dockerfile is its only source
+      - name: Publish the multi-platform tags
+        run: |
+          version_of() {
+            docker pull --quiet --platform "linux/$1" "${IMAGE}:build-$1" > /dev/null
+            docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "${IMAGE}:build-$1"
+          }
+          version="$(version_of amd64)"
+          test -n "${version}"
+          test "${version}" = "$(version_of arm64)"
+          docker buildx imagetools create --tag "${IMAGE}:${version}" --tag "${IMAGE}:latest" \
+            "${IMAGE}:build-amd64" "${IMAGE}:build-arm64"

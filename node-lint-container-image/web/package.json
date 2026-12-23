@@ -1,0 +1,15 @@
+{
+  "name": "common-gitlab-pipeline-web-lint",
+  "description": "html-validate and Stylelint with their configurations, installed by web_lint.sh with npm ci (docs/us/19-web-lint.md)",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "html-validate": "11.30.0",
+    "postcss": "8.5.35",
+    "postcss-scss": "4.0.9",
+    "stylelint": "18.2.0",
+    "stylelint-config-recommended": "19.1.0",
+    "stylelint-config-recommended-scss": "18.0.0",
+    "stylelint-scss": "7.5.0"
+  }
+}

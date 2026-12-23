@@ -1,0 +1,7 @@
+# Keep in sync with requirements.txt of common-gitlab-pipeline
+docker==7.1.0
+pytest-testinfra==10.1.1
+flake8==7.1.1
+PyYAML==6.0.2
+playwright==1.66.1
+requests==2.34.2

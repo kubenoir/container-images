@@ -1,0 +1,16 @@
+{
+  "name": "common-gitlab-pipeline-node-lint",
+  "description": "ESLint and the plugins of eslint.default.config.mjs, installed by node_lint.sh with npm ci (docs/us/17-node-lint.md)",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-jsdoc": "65.9.1",
+    "eslint-plugin-n": "18.6.0",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.15.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

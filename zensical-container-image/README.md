@@ -1,0 +1,20 @@
+# zensical-container-image
+
+Zensical is a static site generator for documentation.
+
+- Read the documentation and more at https://zensical.org/docs/
+- Open Docker Hub at https://hub.docker.com/r/kubenoir/zensical
+
+## Available Docker image versions
+
+| Docker tags            | Base image | Content          |
+| ---------------------- | ---------- | ---------------- |
+| `latest`, `<Zensical>` | Alpine     | Python, Zensical |
+
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+
+## Docker run command
+
+```bash
+docker run --rm -v ${PWD}:/ws -w /ws kubenoir/zensical:latest zensical build
+```
