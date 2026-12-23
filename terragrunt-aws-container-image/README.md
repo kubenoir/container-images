@@ -17,6 +17,8 @@ The image is available for `linux/amd64` and `linux/arm64`. The versions are the
 
 The image has no credentials. Mount the AWS configuration read-only or pass the `AWS_*` variables at run time, never bake them into an image.
 
+The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
+
 ## Docker run command
 
 ```bash

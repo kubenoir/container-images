@@ -1,19 +1,19 @@
 # selenium-chrome-container-image
 
-Selenium is a suite of tools for automating web browsers.
+Selenium is a suite of tools for automating web browsers. This image contains Selenium, Chrome for Testing and ChromeDriver.
 
 - Read the documentation and more at https://www.selenium.dev/documentation/
 - Open Docker Hub at https://hub.docker.com/r/kubenoir/selenium-chrome
 
 ## Available Docker image versions
 
-The following Selenium Docker images are as small as possible and only contain Selenium and Chrome browser itself.
-
 | Docker tags            | Base image  | Content                              |
 | ---------------------- | ----------- | ------------------------------------ |
 | `latest`, `<Selenium>` | Debian slim | Python, Selenium, Chrome for Testing |
 
 The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+
+The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
 
 ## Docker run commands
 

@@ -1,21 +1,19 @@
 # ansible-container-image
 
-Ansible Dockerfile and Containerfile for trusted automated system build.
-
-Ansible is a simple IT automation tool. It handles configuration-management, application deployment, cloud provisioning zero downtime rolling updates.
+Ansible is an IT automation tool for configuration management, application deployment, cloud provisioning and rolling updates.
 
 - Read the documentation and more at https://docs.ansible.com/ansible/latest/index.html
 - Open Docker Hub at https://hub.docker.com/r/kubenoir/ansible
 
 ## Available Docker image versions
 
-The following Ansible Docker images are as small as possible and only contain Ansible itself.
-
 | Docker tags           | Base image | Content |
 | --------------------- | ---------- | ------- |
 | `latest`, `<Ansible>` | Alpine     | Ansible |
 
 The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+
+The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
 
 ## Docker run command
 

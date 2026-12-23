@@ -13,6 +13,8 @@ Zensical is a static site generator for documentation.
 
 The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
 
+The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
+
 ## Docker run command
 
 ```bash

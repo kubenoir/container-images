@@ -7,9 +7,9 @@ Python with git, the Docker CLI, Docker Compose, flake8 and pytest for the test 
 
 ## Available Docker image versions
 
-| Docker tags          | Base image  | Content |
-| -------------------- | ----------- | ------- |
-| `latest`, `<Python>` | Debian slim | Python  |
+| Docker tags          | Base image  | Content                                                 |
+| -------------------- | ----------- | ------------------------------------------------------- |
+| `latest`, `<Python>` | Debian slim | Python, pytest, flake8, git, Docker CLI, Docker Compose |
 
 The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
 
