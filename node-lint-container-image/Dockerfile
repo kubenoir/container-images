@@ -1,4 +1,4 @@
-FROM node:24-alpine3.25
+FROM node:26-alpine3.25
 
 # renovate: datasource=npm depName=eslint
 ARG ESLINT_VERSION=10.17.0
