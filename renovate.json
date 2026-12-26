@@ -82,6 +82,12 @@
       "groupName": "node-lint packages"
     },
     {
+      "description": "typescript-eslint supports only TypeScript below 6.1.0: raise this limit together with its peer dependency",
+      "matchFileNames": ["node-lint-container-image/**"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
       "matchFileNames": ["pipeline-test-container-image/*/requirements.txt"],
       "groupName": "pipeline-test packages"
     },
