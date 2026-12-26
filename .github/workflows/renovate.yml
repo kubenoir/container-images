@@ -1,0 +1,76 @@
+# Completes the pull requests of Renovate, which raises only the version numbers: renames the directory of the version
+# and updates the checksums. The result is pushed to the branch of the pull request.
+name: Renovate
+
+on:
+  push:
+    branches: ["renovate/**"]
+
+permissions:
+  contents: read
+
+# a newer commit of Renovate replaces the branch
+concurrency:
+  group: renovate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the same address is in gitIgnoredAuthors of renovate.json: otherwise Renovate would stop updating the branch
+  BOT_EMAIL: renovate-completion@container-images.invalid
+
+jobs:
+  complete:
+    # not after its own commit, and not after a commit of a person
+    if: github.event.head_commit.author.name == 'renovate[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # the scripts compare the versions with main
+
+      - name: Rename the directories of the changed versions
+        run: |
+          for image in *-container-image; do
+            scripts/new-version.sh --replace "${image}"
+          done
+
+      - name: Update the checksums
+        run: scripts/update-checksums.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Commit
+        id: commit
+        run: |
+          git add --all
+          if git diff --cached --quiet; then
+            echo "[INFO] Nothing to complete"
+            exit 0
+          fi
+          git -c user.name="Renovate completion" -c "user.email=${BOT_EMAIL}" commit \
+            --message "Update the version directories and the checksums"
+          git show --stat
+          echo "changed=true" >> "${GITHUB_OUTPUT}"
+
+      # with a deploy key, because the push of the workflow token would not start the checks without an approval.
+      # Only this step has the key.
+      - name: Push
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.RENOVATE_DEPLOY_KEY }}
+        run: |
+          if [ -z "${DEPLOY_KEY}" ]; then
+            echo "::error::The secret RENOVATE_DEPLOY_KEY is missing (see README.md)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "${DEPLOY_KEY}" > "${RUNNER_TEMP}/key"
+          # the host key of https://api.github.com/meta
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "${RUNNER_TEMP}/known_hosts"
+          trap 'rm -f "${RUNNER_TEMP}/key"' EXIT
+          export GIT_SSH_COMMAND="ssh -i ${RUNNER_TEMP}/key -o IdentitiesOnly=yes -o UserKnownHostsFile=${RUNNER_TEMP}/known_hosts"
+          # not forced: it fails if Renovate changed the branch in the meantime, and the next run completes that commit
+          git push "git@github.com:${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF}"

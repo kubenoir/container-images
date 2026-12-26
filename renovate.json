@@ -4,6 +4,7 @@
   "extends": ["config:recommended"],
   "automerge": false,
   "prConcurrentLimit": 10,
+  "gitIgnoredAuthors": ["renovate-completion@container-images.invalid"],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "enabledManagers": ["custom.regex", "dockerfile", "github-actions", "npm", "pip_requirements", "pip-compile"],
@@ -87,7 +88,7 @@
     {
       "description": "The Dockerfile has the checksums of these too",
       "matchPackageNames": ["aws/aws-cli", "gruntwork-io/terragrunt", "hashicorp/terraform", "mozilla/geckodriver", "terraform-linters/tflint"],
-      "prBodyNotes": ["The build fails until the checksums are updated as well: run `scripts/update-checksums.sh` on this branch and commit the result."]
+      "prBodyNotes": ["The Renovate workflow updates the checksums with a second commit. The build fails until then."]
     },
     {
       "description": "Several releases a week",
