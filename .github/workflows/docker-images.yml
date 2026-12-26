@@ -12,13 +12,13 @@ on:
 permissions:
   contents: read
 
-# two runs must not publish the same tags at the same time
+# only the last commit of a pull request matters; every run of main has to finish, because each can build other images
 concurrency:
-  group: docker-images-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: docker-images-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
-  # every <image>/<version> directory with a Makefile gets a job
+  # the <image>/<version> directories to build: the changed ones, or all of them in the weekly and in the manual run
   list:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -29,16 +29,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # the change is compared with an earlier commit
 
       - name: List the versions
         id: list
+        shell: bash   # with pipefail: a failure of the script must not look like an empty list
+        env:
+          # the first parent of the merge commit of a pull request is its target branch
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
-          directories="$(make --silent list | jq --raw-input . | jq --slurp --compact-output .)"
+          directories="$(scripts/changed-versions.sh "${BASE}" | jq --raw-input . | jq --slurp --compact-output .)"
           echo "directories=${directories}" | tee -a "${GITHUB_OUTPUT}"
 
   image:
     name: ${{ matrix.directory }}
     needs: list
+    if: needs.list.outputs.directories != '[]'
+    # two runs must not publish the same tags at the same time
+    concurrency:
+      group: image-${{ github.ref }}-${{ matrix.directory }}
     strategy:
       fail-fast: false
       matrix:

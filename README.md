@@ -62,7 +62,19 @@ Alpine and Debian delete the old builds of their packages, so an old version of 
 
 ## CI
 
-The [workflow](.github/workflows/docker-images.yml) runs on pull requests, on `main`, every Monday and by hand. It finds the versions by their directories, and uses the same `make` targets. For each version it:
+The [workflow](.github/workflows/docker-images.yml) runs on pull requests, on `main`, every Monday and by hand. It finds the versions by their directories, and uses the same `make` targets.
+
+| Change | What is built |
+| ------ | ------------- |
+| Files of a version | that version |
+| `tests` or `Makefile` of an image | all versions of the image |
+| `mk`, the main `Makefile`, the scan or the workflow | everything |
+| Only READMEs or other files | nothing |
+| None: the weekly or a manual run | everything |
+
+If a run on `main` fails, run its failed jobs again: the next commit does not build that image, only the weekly run does.
+
+For each version it:
 
 1. builds and tests it on an amd64 and on an arm64 runner,
 2. scans it with Trivy,
