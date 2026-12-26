@@ -48,7 +48,7 @@ make -C djlint-container-image/1.54.11 test
 
 ### New version
 
-The name of the directory is the tag, and `make test` fails if the `Dockerfile` has another version. After a change of the version in the newest `Dockerfile`, by Renovate or by hand, run one of these and commit the result:
+The name of the directory is the tag, and `make test` fails if the `Dockerfile` has another version. For Renovate the [workflow](#handling-a-pull-request-of-renovate) does this. After a change of the version by hand, in the newest `Dockerfile`, run one of these and commit the result:
 
 ```bash
 scripts/new-version.sh djlint-container-image
@@ -105,46 +105,49 @@ It waits 3 days after a release, except for the Alpine packages, so a new versio
 
 ### Handling a pull request of Renovate
 
-**All checks are green:** merge it. This is the case when the version of the image stays the same, for example after an update of the base image or of Chrome. The directory stays the same too.
+Merge it when its checks are green: the workflow on `main` publishes the image.
 
-**The test fails with `the directory is <old>, but the Dockerfile has <new>`:** the version of the image changed, so it needs a new directory. For example for djLint:
+Renovate raises only the version numbers. The [Renovate workflow](.github/workflows/renovate.yml) completes the pull request with a second commit:
 
-1. Switch to the branch of the pull request:
+- if the version of the image changed, it renames the directory to the new version (`scripts/new-version.sh --replace`),
+- if a tool that is pinned with a checksum changed, it updates the checksums (`scripts/update-checksums.sh`).
+
+The first checks can fail until this commit arrives. After it they start again.
+
+| Problem | What to do |
+| ------- | ---------- |
+| The Renovate workflow fails with `the vendor published` another checksum | Do not merge it: the download is not the file that the vendor released. |
+| The Renovate workflow fails at the push | Renovate changed the branch in the meantime, and the next run completes it; or the deploy key is missing or wrong (see below). |
+| Another check fails | Read the log of the job. If the new version cannot be used yet, for example because a plugin does not support it, leave the pull request open. If you close it, Renovate does not offer that version again; after closing a major update, it does not offer that major version. |
+
+AWS publishes no checksum of the AWS CLI, only a PGP signature, which is not checked: there the download is trusted.
+
+**To keep the old version too,** restore its directory on the branch of the pull request, and add it to `matchFileNames` of the "Frozen versions" rule in `renovate.json`, for example as `"djlint-container-image/1.54.11/**"`:
+
+```bash
+git fetch && git switch renovate/djlint-1.x
+git restore --source origin/main -- djlint-container-image/1.54.11
+```
+
+**Without the workflow** the same can be done by hand on the branch: run the two scripts, then `make -C <directory of the image> test`, commit and push.
+
+### Deploy key of the Renovate workflow
+
+The workflow pushes with a deploy key, because the push of its own token would not start the checks without an approval. The key can write only this repository, and it does not expire.
+
+1. Create a key pair without a passphrase:
 
    ```bash
-   git fetch && git switch renovate/djlint-1.x
+   ssh-keygen -t ed25519 -N "" -C "renovate workflow" -f ~/renovate-deploy-key
    ```
 
-2. Rename the directory to the new version. Without `--replace` the old version is kept and built too (see [New version](#new-version)):
-
-   ```bash
-   scripts/new-version.sh --replace djlint-container-image
-   ```
-
-3. For `terragrunt-aws` and `selenium-firefox` update the checksums, if their tools changed:
-
-   ```bash
-   scripts/update-checksums.sh terragrunt-aws
-   ```
-
-4. Test it, then commit and push:
-
-   ```bash
-   make -C djlint-container-image test
-   git add -A && git commit -m "Move djlint to the directory of the new version" && git push
-   ```
-
-5. Merge the pull request when its checks are green, and switch back with `git switch main && git pull`. The workflow on `main` publishes the image.
-
-**The build fails with a checksum error:** do the same five steps. Step 2 is needed for a new Terraform or Terragrunt; for the other tools it reports that there is nothing to do.
-
-**Another check fails:** read the log of the job. If the new version cannot be used yet, for example because a plugin does not support it, leave the pull request open.
-If you close it, Renovate does not offer that version again; after closing a major update, it does not offer that major version.
+2. **Settings > Deploy keys > Add deploy key:** the content of `~/renovate-deploy-key.pub`, with **Allow write access**.
+3. **Settings > Secrets and variables > Actions > New repository secret:** `RENOVATE_DEPLOY_KEY`, with the whole content of `~/renovate-deploy-key`.
+4. Delete both files. To replace the key, delete it on the Deploy keys page and repeat the steps.
 
 ### Rules
 
 - A new `ARG <NAME>_VERSION` needs a `# renovate:` comment above it, like the others have.
-- Terraform, Terragrunt, TFLint, the AWS CLI and geckodriver are pinned with checksums too. Renovate raises only the version, so the build fails until you run
-  `scripts/update-checksums.sh` (after `scripts/new-version.sh`) on the branch of the pull request and commit the result.
+- Terraform, Terragrunt, TFLint, the AWS CLI and geckodriver are pinned with checksums too. After a change by hand run `scripts/update-checksums.sh`.
 - The files of `node-lint`, `ansible-lint` and `pipeline-test` are copies from common-gitlab-pipeline: update both repositories together.
 - After a new Ubuntu release change `suite=` in the comment of the Azure CLI by hand.
