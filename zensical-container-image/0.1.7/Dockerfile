@@ -1,4 +1,4 @@
-FROM python:3.14-alpine3.25
+FROM python:3.15-alpine3.25
 
 # renovate: datasource=pypi depName=zensical
 ARG ZENSICAL_VERSION=0.1.7
