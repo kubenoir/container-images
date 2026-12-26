@@ -43,7 +43,7 @@ def descriptions():
     """{image: (short description, overview)} of every image; an error if one is missing or too long."""
     rows = ROW.findall((ROOT / "README.md").read_text(encoding="utf-8"))
     listed = {directory for _, directory, _ in rows}
-    existing = {path.parent.name for path in ROOT.glob("*/Dockerfile")}
+    existing = {path.parent.name for path in ROOT.glob("*-container-image/Makefile")}
     if listed != existing:
         raise ValueError(f"README.md and the directories differ: {sorted(listed ^ existing)}")
     texts = {image: (short, overview(image, directory)) for image, directory, short in rows}

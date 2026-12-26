@@ -12,7 +12,7 @@ The Azure CLI and kubectl for managing Azure resources and Kubernetes clusters, 
 | ------------------------------------------ | ---------- | ------------------ |
 | `latest`, `az<Azure CLI>-kubectl<kubectl>` | Ubuntu     | Azure CLI, kubectl |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
 

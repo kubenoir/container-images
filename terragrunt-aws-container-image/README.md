@@ -13,7 +13,7 @@ Terraform, Terragrunt, TFLint and the AWS CLI, with git and an SSH client for th
 | ---------------------------------------------- | ----------- | -------------------------------------- |
 | `latest`, `<Terraform>-terragrunt<Terragrunt>` | Debian slim | Terraform, Terragrunt, TFLint, AWS CLI |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image has no credentials. Mount the AWS configuration read-only or pass the `AWS_*` variables at run time, never bake them into an image.
 

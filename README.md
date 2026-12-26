@@ -23,15 +23,52 @@ Use `docker run --user root` if root is required in the others.
 
 All images are available for `linux/amd64` and `linux/arm64`.
 
+## Build
+
+Every version of an image has its own directory, `<image>/<version>`, with the `Dockerfile` and a short `Makefile`. The common rules are in [mk](mk).
+The tests and the README are shared by the versions of an image. GNU Make, Docker with Buildx and Bash are needed.
+
+```bash
+make -C djlint-container-image/1.54.11 test
+```
+
+| Target | What it does |
+| ------ | ------------ |
+| `build` (default) | builds the image for the architecture of this machine |
+| `test` | `build`, then runs the test in the image |
+| `scan` | `build`, then scans the image with Trivy |
+| `push` | `test` and `scan` for amd64 and arm64, then uploads both to Docker Hub |
+| `clean_images` | removes the local images that `build` made |
+
+- Run a target in the directory of a version, of an image (all of its versions) or of the repository (all images).
+- `ARCH=arm64` builds for the other architecture, with emulation: on Linux it needs QEMU (`qemu-user-static` and `binfmt-support`).
+- `scan` keeps the database of Trivy in the Docker volume `container-images-trivy`. Do not run two scans at the same time.
+- `push` needs `docker login` with the `kubenoir` account. It **overwrites the published tags**, `latest` too if it is the newest version, so use it from an up-to-date `main`.
+  `registry=<host>/<path>` uploads to another registry: `make push registry=localhost:5000/kubenoir`.
+
+### New version
+
+The name of the directory is the tag, and `make test` fails if the `Dockerfile` has another version. After a change of the version in the newest `Dockerfile`, by Renovate or by hand, run one of these and commit the result:
+
+```bash
+scripts/new-version.sh djlint-container-image
+scripts/new-version.sh --replace djlint-container-image
+```
+
+The first one keeps the old version too: it is still built every week, but Renovate does not update it any more.
+The second one renames the directory, so the old version is not built again. Its tag stays on Docker Hub in both cases.
+
+Alpine and Debian delete the old builds of their packages, so an old version of `ansible`, `cpp-lint` or `gitflow` stops building after a while: delete its directory then.
+
 ## CI
 
-The [workflow](.github/workflows/docker-images.yml) runs on pull requests, on `main`, every Monday and by hand. For each image it:
+The [workflow](.github/workflows/docker-images.yml) runs on pull requests, on `main`, every Monday and by hand. It finds the versions by their directories, and uses the same `make` targets. For each version it:
 
 1. builds and tests it on an amd64 and on an arm64 runner,
 2. scans it with Trivy,
-3. on `main`, pushes both architectures under the `latest` and the version tag.
+3. on `main`, pushes both architectures under the version tag, and the newest version under `latest` too.
 
-The version comes from the `ARG` values in the Dockerfile. The images of one architecture have the technical tags `build-amd64` and `build-arm64`: do not use them.
+The images of one architecture have technical tags, `build-<version>-amd64` and `build-<version>-arm64`: do not use them.
 
 **The weekly run** rebuilds everything from the current base images and upgrades their packages, so security fixes get in without a commit.
 The version tags are overwritten by it; pin an image by digest if it must not change.
@@ -53,8 +90,9 @@ Required repository secret: `DOCKERHUB_DESCRIPTION_TOKEN`, a second access token
 
 Renovate opens the pull requests, with the settings in [`renovate.json`](renovate.json). It needs the [Renovate GitHub App](https://github.com/apps/renovate) on this repository.
 
+- If the pull request changes the version of the image, its check fails until you run `scripts/new-version.sh` on its branch and commit the result (see [New version](#new-version)).
 - A new `ARG <NAME>_VERSION` needs a `# renovate:` comment above it, like the others have.
 - Terraform, Terragrunt, TFLint, the AWS CLI and geckodriver are pinned with checksums too. Renovate raises only the version, so the build fails until you run
-  `scripts/update-checksums.sh` on the branch of the pull request and commit the result.
+  `scripts/update-checksums.sh` (after `scripts/new-version.sh`) on the branch of the pull request and commit the result.
 - The files of `node-lint`, `ansible-lint` and `pipeline-test` are copies from common-gitlab-pipeline: update both repositories together.
 - After a new Ubuntu release change `suite=` in the comment of the Azure CLI by hand.

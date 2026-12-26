@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the tools that a Dockerfile pins with a SHA-256 checksum, for both architectures, and writes the checksums into it.
+# It works on the newest version of the image: run scripts/new-version.sh before it if the version of the image changed.
 # Run it after a version change (Renovate raises only the version). It trusts what it downloads: compare the result with the
 # checksums of the vendor if in doubt.
 # Usage: scripts/update-checksums.sh [terragrunt-aws|selenium-firefox]...
@@ -8,6 +9,11 @@ cd "$(dirname "$0")/.."
 
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "${WORK_DIR}"' EXIT
+
+# newest <directory of the image>: the Dockerfile of its newest version
+newest() {
+    echo "$1/$(make --silent --no-print-directory -C "$1" newest)/Dockerfile"
+}
 
 # version_of <Dockerfile> <tool>: value of ARG <tool>_VERSION
 version_of() {
@@ -24,7 +30,7 @@ update() {
 }
 
 terragrunt_aws() {
-    file="terragrunt-aws-container-image/Dockerfile"
+    file="$(newest terragrunt-aws-container-image)"
     terraform="$(version_of "${file}" TERRAFORM)"
     terragrunt="$(version_of "${file}" TERRAGRUNT)"
     tflint="$(version_of "${file}" TFLINT)"
@@ -40,7 +46,7 @@ terragrunt_aws() {
 }
 
 selenium_firefox() {
-    file="selenium-firefox-container-image/Dockerfile"
+    file="$(newest selenium-firefox-container-image)"
     version="$(version_of "${file}" GECKODRIVER)"
     base="https://github.com/mozilla/geckodriver/releases/download/v${version}/geckodriver-v${version}"
     update "${file}" GECKODRIVER AMD64 "${base}-linux64.tar.gz"

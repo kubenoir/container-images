@@ -18,56 +18,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # every <image>/<version> directory with a Makefile gets a job
+  list:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      directories: ${{ steps.list.outputs.directories }}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List the versions
+        id: list
+        run: |
+          directories="$(make --silent list | jq --raw-input . | jq --slurp --compact-output .)"
+          echo "directories=${directories}" | tee -a "${GITHUB_OUTPUT}"
+
   image:
-    name: ${{ matrix.image }}
+    name: ${{ matrix.directory }}
+    needs: list
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - image: ansible
-            context: ansible-container-image
-            test: sh /tests/test-ansible.sh
-          - image: azure-cli-kubectl
-            context: azure-cli-and-kubectl-container-image
-            test: bash /tests/test-azure-cli-kubectl.sh
-          - image: selenium-chrome
-            context: selenium-chrome-container-image
-            test: python3 /tests/test-selenium-chrome.py
-          - image: gitflow
-            context: gitflow-container-image
-            test: sh /tests/test-gitflow.sh
-          - image: cpp-lint
-            context: cpp-lint-container-image
-            test: sh /tests/test-cpp-lint.sh
-          - image: pipeline-test
-            context: pipeline-test-container-image
-            test: sh /tests/test-pipeline-test.sh
-          - image: zensical
-            context: zensical-container-image
-            test: sh /tests/test-zensical.sh
-          - image: djlint
-            context: djlint-container-image
-            test: sh /tests/test-djlint.sh
-          - image: minify
-            context: minify-container-image
-            test: sh /tests/test-minify.sh
-          - image: selenium-firefox
-            context: selenium-firefox-container-image
-            test: python3 /tests/test-selenium-firefox.py
-          - image: ansible-lint
-            context: ansible-lint-container-image
-            test: sh /tests/test-ansible-lint.sh
-          - image: terragrunt-aws
-            context: terragrunt-aws-container-image
-            test: sh /tests/test-terragrunt-aws.sh
-          - image: node-lint
-            context: node-lint-container-image
-            test: sh /tests/test-node-lint.sh
+        directory: ${{ fromJSON(needs.list.outputs.directories) }}
     uses: ./.github/workflows/image.yml
     with:
-      image: ${{ matrix.image }}
-      context: ${{ matrix.context }}
-      test: ${{ matrix.test }}
+      directory: ${{ matrix.directory }}
       publish: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     secrets:
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

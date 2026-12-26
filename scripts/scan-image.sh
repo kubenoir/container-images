@@ -10,8 +10,8 @@ CONTEXT="$2"
 : "${TRIVY_IMAGE:?is not set}"
 
 WORK_DIR="$(mktemp -d)"
-VOLUME="$(docker volume create)"   # the cache of Trivy: its files belong to root
-trap 'docker volume rm -f "${VOLUME}" > /dev/null; rm -rf "${WORK_DIR}"' EXIT
+VOLUME="container-images-trivy"   # keeps the vulnerability database: it is downloaded again only when it is out of date
+trap 'rm -rf "${WORK_DIR}"' EXIT
 
 docker save --output "${WORK_DIR}/image.tar" "${IMAGE}"
 chmod 0644 "${WORK_DIR}/image.tar"
@@ -25,7 +25,7 @@ fi
 # trivy_scan <argument>...
 trivy_scan() {
     docker run --rm --volume "${WORK_DIR}:/scan:ro" --volume "${VOLUME}:/root/.cache" "${TRIVY_IMAGE}" \
-        image --quiet --input /scan/image.tar --scanners vuln --ignorefile /scan/.trivyignore "$@"
+        image --quiet --timeout 20m --input /scan/image.tar --scanners vuln --ignorefile /scan/.trivyignore "$@"
 }
 
 trivy_scan --severity HIGH,CRITICAL --format table | tee "${WORK_DIR}/report.txt"

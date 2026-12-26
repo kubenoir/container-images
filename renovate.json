@@ -8,7 +8,7 @@
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "enabledManagers": ["custom.regex", "dockerfile", "github-actions", "npm", "pip_requirements", "pip-compile"],
   "pip-compile": {
-    "managerFilePatterns": ["/^ansible-lint-container-image/requirements\\.txt$/"]
+    "managerFilePatterns": ["/^ansible-lint-container-image/[^/]+/requirements\\.txt$/"]
   },
   "customDatasources": {
     "chrome-for-testing": {
@@ -35,9 +35,9 @@
     },
     {
       "customType": "regex",
-      "description": "The scanner of the workflow",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
-      "matchStrings": ["_IMAGE: (?<depName>[a-z0-9./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
+      "description": "The scanner",
+      "managerFilePatterns": ["/^mk/docker\\.mk$/"],
+      "matchStrings": ["_IMAGE = (?<depName>[a-z0-9./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
       "datasourceTemplate": "docker"
     }
   ],
@@ -65,7 +65,7 @@
     {
       "description": "pip-compile updates this file, with the hashes",
       "matchManagers": ["pip_requirements"],
-      "matchFileNames": ["ansible-lint-container-image/requirements.txt"],
+      "matchFileNames": ["ansible-lint-container-image/*/requirements.txt"],
       "enabled": false
     },
     {
@@ -81,7 +81,7 @@
       "groupName": "node-lint packages"
     },
     {
-      "matchFileNames": ["pipeline-test-container-image/requirements.txt"],
+      "matchFileNames": ["pipeline-test-container-image/*/requirements.txt"],
       "groupName": "pipeline-test packages"
     },
     {
@@ -93,6 +93,11 @@
       "description": "Several releases a week",
       "matchPackageNames": ["aws/aws-cli", "chrome-for-testing"],
       "extends": ["schedule:weekly"]
+    },
+    {
+      "description": "Frozen versions, written by scripts/new-version.sh: only the newest version of an image is updated",
+      "matchFileNames": [],
+      "enabled": false
     }
   ]
 }
