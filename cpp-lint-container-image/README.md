@@ -12,7 +12,7 @@ Cppcheck and Doxygen for the `cppLint` job of `common-gitlab-pipeline`.
 | --------------------------------------- | ---------- | ----------------- |
 | `latest`, `<Cppcheck>-doxygen<Doxygen>` | Alpine     | Cppcheck, Doxygen |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image runs as root, because the pipeline scripts work with git in a checkout that belongs to root.
 

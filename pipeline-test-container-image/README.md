@@ -11,9 +11,9 @@ Python with git, the Docker CLI, Docker Compose, flake8 and pytest for the test 
 | -------------------- | ----------- | ------------------------------------------------------- |
 | `latest`, `<Python>` | Debian slim | Python, pytest, flake8, git, Docker CLI, Docker Compose |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
-The Python packages are listed in [requirements.txt](requirements.txt). Keep it in sync with the file of `common-gitlab-pipeline`.
+The Python packages are listed in `requirements.txt`, next to the `Dockerfile`. Keep it in sync with the file of `common-gitlab-pipeline`.
 
 The image runs as root, because the test jobs work with git in a checkout that belongs to root.
 

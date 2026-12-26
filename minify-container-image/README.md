@@ -11,7 +11,7 @@ Minify is a minifier for HTML, CSS and JavaScript files.
 | -------------------- | ---------- | --------------- |
 | `latest`, `<minify>` | Alpine     | Node.js, minify |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image runs as root, because the website jobs rewrite files and artifacts that belong to root.
 

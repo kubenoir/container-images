@@ -11,7 +11,7 @@ Alpine with git and curl for the GitFlow, GitHub Flow, GitLab Flow and customScr
 | ----------------- | ---------- | ------- |
 | `latest`, `<git>` | Alpine     | git     |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image runs as root, because the pipeline jobs call `apk add` in it.
 

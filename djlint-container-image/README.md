@@ -11,7 +11,7 @@ djLint is a linter and formatter for HTML templates.
 | -------------------- | ----------- | -------------- |
 | `latest`, `<djLint>` | Debian slim | Python, djLint |
 
-The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the [Dockerfile](Dockerfile).
+The image is available for `linux/amd64` and `linux/arm64`. The versions are the `FROM` and `ARG` values of the `Dockerfile` in the directory of the version.
 
 The image runs as a non-root user (UID 1000). Use `docker run --user root` if root is required.
 
