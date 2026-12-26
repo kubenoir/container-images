@@ -89,8 +89,48 @@ Required repository secret: `DOCKERHUB_DESCRIPTION_TOKEN`, a second access token
 ## Version updates
 
 Renovate opens the pull requests, with the settings in [`renovate.json`](renovate.json). It needs the [Renovate GitHub App](https://github.com/apps/renovate) on this repository.
+It waits 3 days after a release, except for the Alpine packages, so a new version does not appear at once. Nothing is merged automatically.
 
-- If the pull request changes the version of the image, its check fails until you run `scripts/new-version.sh` on its branch and commit the result (see [New version](#new-version)).
+### Handling a pull request of Renovate
+
+**All checks are green:** merge it. This is the case when the version of the image stays the same, for example after an update of the base image or of Chrome. The directory stays the same too.
+
+**The test fails with `the directory is <old>, but the Dockerfile has <new>`:** the version of the image changed, so it needs a new directory. For example for djLint:
+
+1. Switch to the branch of the pull request:
+
+   ```bash
+   git fetch && git switch renovate/djlint-1.x
+   ```
+
+2. Rename the directory to the new version. Without `--replace` the old version is kept and built too (see [New version](#new-version)):
+
+   ```bash
+   scripts/new-version.sh --replace djlint-container-image
+   ```
+
+3. For `terragrunt-aws` and `selenium-firefox` update the checksums, if their tools changed:
+
+   ```bash
+   scripts/update-checksums.sh terragrunt-aws
+   ```
+
+4. Test it, then commit and push:
+
+   ```bash
+   make -C djlint-container-image test
+   git add -A && git commit -m "Move djlint to the directory of the new version" && git push
+   ```
+
+5. Merge the pull request when its checks are green, and switch back with `git switch main && git pull`. The workflow on `main` publishes the image.
+
+**The build fails with a checksum error:** do the same five steps. Step 2 is needed for a new Terraform or Terragrunt; for the other tools it reports that there is nothing to do.
+
+**Another check fails:** read the log of the job. If the new version cannot be used yet, for example because a plugin does not support it, leave the pull request open.
+If you close it, Renovate does not offer that version again; after closing a major update, it does not offer that major version.
+
+### Rules
+
 - A new `ARG <NAME>_VERSION` needs a `# renovate:` comment above it, like the others have.
 - Terraform, Terragrunt, TFLint, the AWS CLI and geckodriver are pinned with checksums too. Renovate raises only the version, so the build fails until you run
   `scripts/update-checksums.sh` (after `scripts/new-version.sh`) on the branch of the pull request and commit the result.
