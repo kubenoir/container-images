@@ -1,4 +1,4 @@
-FROM python:3.14-alpine3.25
+FROM python:3.15-alpine3.25
 
 # renovate: datasource=pypi depName=ansible-lint
 ARG ANSIBLE_LINT_VERSION=26.11.1
