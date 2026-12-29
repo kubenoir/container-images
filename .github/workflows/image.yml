@@ -1,0 +1,86 @@
+# Builds, tests, scans and publishes one version of an image with its Makefile. Called by docker-images.yml for every version.
+name: Image
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: Directory of the version, for example djlint-container-image/1.54.11
+        required: true
+        type: string
+      publish:
+        description: Push the image to Docker Hub
+        required: true
+        type: boolean
+    secrets:
+      DOCKER_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY_USER: kubenoir
+  DIRECTORY: ${{ inputs.directory }}
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: make -C "${DIRECTORY}" build
+
+      - name: Test image
+        run: make -C "${DIRECTORY}" test
+
+      - name: Scan image
+        run: make -C "${DIRECTORY}" scan
+
+      - name: Log in to Docker Hub
+        if: inputs.publish
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.REGISTRY_USER }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Push image of the architecture
+        if: inputs.publish
+        run: make -C "${DIRECTORY}" push_arch
+
+  publish:
+    name: publish
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ env.REGISTRY_USER }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Publish the multi-platform tags
+        run: make -C "${DIRECTORY}" publish
