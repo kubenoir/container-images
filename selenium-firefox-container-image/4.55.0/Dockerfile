@@ -1,4 +1,4 @@
-FROM python:3.14-slim-trixie
+FROM python:3.15-slim-trixie
 
 # renovate: datasource=pypi depName=selenium
 ARG SELENIUM_VERSION=4.55.0

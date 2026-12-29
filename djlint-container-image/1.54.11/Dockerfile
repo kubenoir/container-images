@@ -1,4 +1,4 @@
-FROM python:3.14-slim-trixie
+FROM python:3.15-slim-trixie
 
 # renovate: datasource=pypi depName=djlint
 ARG DJLINT_VERSION=1.54.11
