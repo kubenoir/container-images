@@ -1,7 +1,7 @@
 FROM python:3.14-slim-trixie
 
 # renovate: datasource=pypi depName=djlint
-ARG DJLINT_VERSION=1.54.11
+ARG DJLINT_VERSION=1.54.17
 
 LABEL org.opencontainers.image.source="https://github.com/kubenoir/container-images" \
       org.opencontainers.image.version="${DJLINT_VERSION}"
