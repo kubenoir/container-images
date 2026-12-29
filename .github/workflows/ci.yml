@@ -1,0 +1,52 @@
+# Checks the files of the repository. It builds no image, needs no secret and does not use Docker Hub.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends python3-yaml
+          .github/install_tools.sh "${RUNNER_TEMP}/tools" shellcheck actionlint lychee
+
+      # the Python of the system has PyYAML
+      - name: Check scripts, data files, workflows, links and descriptions
+        run: PATH="${RUNNER_TEMP}/tools:/usr/bin:${PATH}" scripts/lint.sh
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # the whole history is scanned
+
+      - name: Install gitleaks
+        run: .github/install_tools.sh "${RUNNER_TEMP}/tools" gitleaks
+
+      - name: Scan the history
+        run: '"${RUNNER_TEMP}/tools/gitleaks" git --redact --verbose --no-banner .'

@@ -91,6 +91,11 @@ Exceptions go into a `.trivyignore` file next to the Dockerfile, with the reason
 
 Required repository secret: `DOCKER_PASSWORD`, a Docker Hub access token of the `kubenoir` account with read and write permission.
 
+### Checks of the repository
+
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests, on `main` and on `develop`. It runs `scripts/lint.sh` (scripts, workflows, data files, relative links and the descriptions below) and looks for secrets in the history with gitleaks.
+It builds no image and needs no secret. The tools are pinned with checksums in [`.github/install_tools.sh`](.github/install_tools.sh); Renovate does not update them.
+
 ### Descriptions on Docker Hub
 
 The [descriptions workflow](.github/workflows/descriptions.yml) writes the README of each image to Docker Hub when one changes on `main`.
